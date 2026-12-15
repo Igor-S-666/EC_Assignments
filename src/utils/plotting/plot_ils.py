@@ -1,5 +1,5 @@
 """
-Plots of the time-limited experiments (lab 6: MSLS / ILS, lab 7: LNS).
+Plots of the time-limited experiments (lab 6: MSLS / ILS, lab 7: LNS, lab 9: HEA).
 
 Reads <lab_dir>/results/runs.csv and saves <lab_dir>/plots/objective_runs.<format>: objective of every run
 per method (dots) with the average (line), one panel per instance, MSLS (if present) as the grey reference.
@@ -37,6 +37,27 @@ def short_name(method: str) -> str:
         destroy, ls = name.rsplit('_', 1)
         destroy = destroy.replace('single_segment', 'single_subpath').replace('multi_segment', '3-5_subpaths')
         return f"{destroy.replace('_', ' ')}, {'LS' if ls == 'LS' else 'no LS'}{repair}"
+    # HEA_OX_LS_mut_segment_exchange_s1_p50_crowding_pop40 -> OX, seg. exchange p=0.5, crowding, pop. 40
+    if method.startswith('HEA_'):
+        name = method[len('HEA_'):]
+        recombination, rest = re.match(r'(.+?)_(LS|noLS)(.*)$', name).group(1, 3)
+        no_ls = name[len(recombination):].startswith('_noLS')
+        label = {'common_subpaths': 'op. 1', 'repair': 'op. 2'}.get(recombination, recombination)
+        parts = [label + (', no LS' if no_ls else '')]
+        mutation = re.search(r'_mut_([a-z_]+?)_s\d+_p(\d+)', rest)
+        if mutation:
+            short = {'segment_exchange': 'seg. exchange', 'segment_relocation': 'seg. relocation',
+                     'double_bridge': 'double bridge'}.get(mutation.group(1), mutation.group(1))
+            parts.append(f'{short} p={int(mutation.group(2)) / 100:g}')
+            rest = rest.replace(mutation.group(0), '')
+        for token in filter(None, rest.split('_')):
+            if token.startswith('pop'):
+                parts.append(f'pop. {token[3:]}')
+            elif token.startswith('restart'):
+                parts.append(f'restart {token[7:]}')
+            else:
+                parts.append(token)
+        return ', '.join(parts)
     return method
 
 
